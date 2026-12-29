@@ -1,5 +1,5 @@
 """InspectCode TUI - Terminal UI for JetBrains InspectCode results."""
 
-__version__ = "2.4.3"
+__version__ = "2.4.4"
 __author__ = "Michael Blaess"
 __year__ = "2026"
