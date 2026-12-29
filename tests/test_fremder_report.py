@@ -7,6 +7,7 @@ import webbrowser
 from pathlib import Path
 
 import pytest
+from textual.app import App
 from textual.widgets import DataTable, Static
 
 from inspectcode_tui.app import InspectCodeApp
@@ -65,3 +66,12 @@ def test_netzwerkpfad_bleibt_lokal(tmp_path: Path, pfad: str) -> None:
 def test_uebliche_pfade_bleiben(tmp_path: Path) -> None:
     assert local_path(tmp_path, "Core\\A.cs") == tmp_path / "Core" / "A.cs"
     assert local_path(tmp_path, "../Shared/A.cs") == tmp_path / ".." / "Shared" / "A.cs"
+
+
+def test_meldungen_sind_nie_markup(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Widgets reichen ``markup=True`` von sich aus durch, auch das muss ins Leere laufen."""
+    gesehen: list[object] = []
+    monkeypatch.setattr(App, "notify", lambda self, message, *, markup=True, **rest: gesehen.append(markup))
+    InspectCodeApp.notify(InspectCodeApp.__new__(InspectCodeApp), "Titel [/x]")
+    InspectCodeApp.notify(InspectCodeApp.__new__(InspectCodeApp), "Titel [/x]", markup=True)
+    assert gesehen == [False, False]

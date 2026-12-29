@@ -808,8 +808,12 @@ class InspectCodeApp(App):
                 self._discarded_theme = ""
 
     def notify(self, message: str, *, markup: bool = False, **kwargs: Any) -> None:
-        """Wie in Textual, nur ohne Markup: Meldungen nennen Dateien und Texte aus dem Report."""
-        super().notify(message, markup=markup, **kwargs)
+        """Wie in Textual, aber immer ohne Markup.
+
+        Meldungen nennen Namen, Titel und Pfade. Ein ``markup=True`` wird bewusst
+        uebergangen: Screens und Widgets reichen es als Vorgabe von Textual durch.
+        """
+        super().notify(message, markup=False, **kwargs)
 
     def _write_log(self, line: str) -> None:
         """Schreibt eine Zeile ins Log-Widget und in den Puffer.
