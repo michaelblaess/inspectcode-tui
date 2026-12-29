@@ -8,6 +8,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from rich.markup import escape
+
 from ..i18n import t
 
 
@@ -108,7 +110,7 @@ async def run_inspection(
     args = options.build_args()
 
     if on_output:
-        on_output(f"$ {' '.join(args)}")
+        on_output(escape(f"$ {' '.join(args)}"))
         on_output("")
 
     process = await asyncio.create_subprocess_exec(
@@ -126,7 +128,7 @@ async def run_inspection(
         line_count += 1
 
         if on_output:
-            on_output(decoded)
+            on_output(escape(decoded))
 
         if on_progress:
             # InspectCode gibt keine Prozentzahlen aus,
@@ -184,7 +186,7 @@ async def get_git_changed_files(
         if process.returncode != 0:
             error_msg = stderr.decode("utf-8", errors="replace").strip()
             if on_output:
-                on_output(t("inspector.git_failed", error=error_msg))
+                on_output(t("inspector.git_failed", error=escape(error_msg)))
             return []
 
         all_files = stdout.decode("utf-8", errors="replace").strip().splitlines()
@@ -196,7 +198,7 @@ async def get_git_changed_files(
         if on_output:
             on_output(t("inspector.git_stats", commit=commit, total=len(all_files), cs=len(cs_files)))
             for cs_file in cs_files:
-                on_output(f"  {cs_file}")
+                on_output(escape(f"  {cs_file}"))
 
         return cs_files
 
@@ -206,5 +208,5 @@ async def get_git_changed_files(
         return []
     except Exception as exc:
         if on_output:
-            on_output(t("inspector.git_error", error=exc))
+            on_output(t("inspector.git_error", error=escape(str(exc))))
         return []

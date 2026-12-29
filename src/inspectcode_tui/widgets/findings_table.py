@@ -116,10 +116,10 @@ class FindingsTable(Vertical):
             table.add_row(
                 str(idx),
                 severity_text,
-                finding.file,
+                Text(finding.file),
                 str(finding.line),
-                category,
-                finding.message,
+                Text(category),
+                Text(finding.message),
                 key=str(idx - 1),
             )
 

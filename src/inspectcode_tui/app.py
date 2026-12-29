@@ -8,7 +8,11 @@ import json
 import time
 from fnmatch import fnmatch
 from pathlib import Path
+from typing import Any
 
+from rich.errors import MarkupError
+from rich.markup import escape
+from rich.text import Text
 from textual import work
 from textual.app import App, ComposeResult
 from textual.binding import Binding
@@ -30,7 +34,7 @@ from .models.report import Report
 from .models.settings import Settings
 from .screens.confirm_fix import ConfirmFixScreen, FixDecision
 from .screens.diff_view import DiffViewScreen
-from .services.fixer import Fixer
+from .services.fixer import Fixer, local_path
 from .services.inspector import InspectOptions, get_git_changed_files, run_inspection
 from .widgets.code_view import CodeView
 from .widgets.findings_table import FindingsTable
@@ -163,7 +167,7 @@ class InspectCodeApp(App):
                 yield RichLog(id="scan-log", highlight=True, markup=True)
 
             with Vertical(id="right-panel"):
-                yield Static(t("app.no_file_loaded"), id="code-file-label")
+                yield Static(t("app.no_file_loaded"), id="code-file-label", markup=False)
                 yield CodeView(id="code-display")
 
         yield Footer()
@@ -200,7 +204,7 @@ class InspectCodeApp(App):
             self._report = Report(report_path)
             self._findings = self._report.parse()
         except Exception as e:
-            self._write_log(t("app.load_error", error=e))
+            self._write_log(t("app.load_error", error=escape(str(e))))
             self.notify(t("app.load_error_notify", error=e), severity="error")
             return
 
@@ -417,9 +421,9 @@ class InspectCodeApp(App):
         if self._fixer:
             file_path = self._fixer._resolve_path(finding.file)
         elif self.solution_path:
-            file_path = Path(self.solution_path).parent / finding.file
+            file_path = local_path(Path(self.solution_path).parent, finding.file)
         else:
-            file_path = Path(finding.file)
+            file_path = local_path(Path(), finding.file)
 
         # Code laden
         code_view = self.query_one("#code-display", CodeView)
@@ -478,13 +482,13 @@ class InspectCodeApp(App):
 
         if result.success:
             self.notify(result.message, severity="information")
-            self._write_log(f"[green]{result.message}[/green]")
+            self._write_log(f"[green]{escape(result.message)}[/green]")
 
             # Code-Ansicht aktualisieren
             self._show_code(finding)
         else:
             self.notify(result.message, severity="error")
-            self._write_log(f"[red]{result.message}[/red]")
+            self._write_log(f"[red]{escape(result.message)}[/red]")
 
     def action_show_diff(self) -> None:
         """Zeigt einen Diff fuer das ausgewaehlte Finding."""
@@ -715,7 +719,8 @@ class InspectCodeApp(App):
             self.notify(t("app.no_finding"), severity="warning")
             return
 
-        if finding.wiki_url:
+        # Die Adresse stammt aus dem Report, webbrowser.open startet unter Windows auch Programme
+        if finding.wiki_url.startswith(("https://", "http://")):
             url = finding.wiki_url
         else:
             # Fallback: JetBrains Suche nach der TypeId
@@ -802,13 +807,21 @@ class InspectCodeApp(App):
                 self._write_log(t("log.theme_unknown", name=self._discarded_theme))
                 self._discarded_theme = ""
 
+    def notify(self, message: str, *, markup: bool = False, **kwargs: Any) -> None:
+        """Wie in Textual, nur ohne Markup: Meldungen nennen Dateien und Texte aus dem Report."""
+        super().notify(message, markup=markup, **kwargs)
+
     def _write_log(self, line: str) -> None:
         """Schreibt eine Zeile ins Log-Widget und in den Puffer.
 
         Args:
             line: Log-Nachricht (kann Rich-Markup enthalten).
         """
-        self._log_lines.append(line)
+        # Kopiert wird Klartext, ohne Auszeichnung und Maskierung
+        plain = line
+        with contextlib.suppress(MarkupError):
+            plain = Text.from_markup(line).plain
+        self._log_lines.append(plain)
         with contextlib.suppress(Exception):
             self.query_one("#scan-log", RichLog).write(line)
 

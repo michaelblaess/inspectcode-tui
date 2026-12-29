@@ -10,6 +10,18 @@ from ..i18n import t
 from ..models.finding import Finding
 
 
+def local_path(base: Path, reported: str) -> Path:
+    """Loest einen Pfad aus einem Report auf, nie als Netzwerkpfad.
+
+    Der Report kann aus fremder Hand stammen. Bei ``\\\\server\\datei`` wuerde
+    Windows sich schon beim Anzeigen an ``server`` anmelden.
+    """
+    normalized = reported.replace("\\", "/")
+    if normalized.startswith("//"):
+        normalized = normalized.lstrip("/")
+    return base / normalized
+
+
 @dataclass
 class FixResult:
     """Ergebnis eines Fix-Versuchs."""
@@ -106,8 +118,7 @@ class Fixer:
     def _resolve_path(self, relative_path: str) -> Path:
         """Loest einen relativen Pfad aus dem Report auf."""
         # InspectCode gibt Pfade relativ zur Solution an
-        normalized = relative_path.replace("\\", "/")
-        return self.solution_dir / normalized
+        return local_path(self.solution_dir, relative_path)
 
     def _apply_fix_to_content(self, finding: Finding, content: str) -> str:
         """Wendet den Fix auf den Datei-Inhalt an."""

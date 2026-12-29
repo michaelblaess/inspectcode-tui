@@ -75,7 +75,7 @@ class DiffViewScreen(ModalScreen[bool]):
 
     def compose(self) -> ComposeResult:
         with Vertical(id="diff-dialog"):
-            yield Static(self.diff_title, id="diff-title")
+            yield Static(self.diff_title, id="diff-title", markup=False)
             yield RichLog(id="diff-content", highlight=True)
             from textual.containers import Horizontal
 

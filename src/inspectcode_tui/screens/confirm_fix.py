@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from rich.markup import escape
 from rich.syntax import Syntax
 from textual.app import ComposeResult
 from textual.containers import Vertical
@@ -124,9 +125,9 @@ class ConfirmFixScreen(ModalScreen[FixDecision]):
         """Erstellt den Info-Text fuer den Dialog."""
         f = self.finding
         return (
-            f"[bold]{f.type_id}[/bold]\n"
-            f"{t('confirm_fix.file', file=f.file, line=f.line)}\n"
-            f"{t('confirm_fix.message', message=f.message)}"
+            f"[bold]{escape(f.type_id)}[/bold]\n"
+            f"{t('confirm_fix.file', file=escape(f.file), line=f.line)}\n"
+            f"{t('confirm_fix.message', message=escape(f.message))}"
         )
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
